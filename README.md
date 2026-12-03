@@ -17,12 +17,9 @@ It is designed for researchers, data managers and students who need to record th
 sampling site, plot or study area in a metadata form, a data paper, a database or a script, without
 opening a GIS.
 
-👉 **Open the app:** <https://ajpelu.github.io/spatial_coord/>
-(Spanish: [`?lang=es`](https://ajpelu.github.io/spatial_coord/?lang=es) ·
-English: [`?lang=en`](https://ajpelu.github.io/spatial_coord/?lang=en))
+👉 **Open the app in English:** <https://ajpelu.github.io/spatial_coord/?lang=en>
 
-> *En español:* ver la sección [Resumen en español](#resumen-en-español) y el
-> [tutorial](docs/tutorial_es.md).
+👉 **Abrir la app en español:** <https://ajpelu.github.io/spatial_coord/?lang=es>
 
 ---
 
