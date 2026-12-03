@@ -147,6 +147,13 @@ block, translate it, and add a button to `#lang-switch`. The language is chosen 
 
 The guided tour is written in plain JavaScript (no extra dependency).
 
+## Use of AI tools
+
+Since version 1.0.0, development (code refactoring, bilingual interface, guided tour, citation
+dialog, documentation and citation metadata) has been carried out with the assistance of Claude (Anthropic), a generative AI model. All
+changes were reviewed, tested and approved by the author, who takes full responsibility for the
+content of this repository.
+
 ## Author
 
 **Antonio Jesús Pérez-Luque**
@@ -218,3 +225,9 @@ Consulta el [tutorial en español](docs/tutorial_es.md) para un ejemplo completo
 Autor: Antonio Jesús Pérez-Luque
 ([ORCID 0000-0002-1747-0469](https://orcid.org/0000-0002-1747-0469)), Universidad de Granada.
 El formato BibTeX está en la sección [Citation](#citation).
+
+**Uso de herramientas de IA.** Desde la versión 1.0.0, el desarrollo (refactorización del código,
+interfaz bilingüe, tutorial guiado, diálogo de citación, documentación y metadatos de citación) se ha
+realizado con la ayuda de
+Claude (Anthropic), un modelo de IA generativa. El autor ha revisado, probado y aprobado todos los
+cambios y asume la responsabilidad del contenido del repositorio.
