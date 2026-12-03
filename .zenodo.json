@@ -1,0 +1,38 @@
+{
+  "title": "spatial_coord: a web app to draw spatial features and get their WKT representation",
+  "upload_type": "software",
+  "description": "<p><strong>spatial_coord</strong> is a lightweight, bilingual (Spanish/English) web app to draw points, lines and polygons on an interactive map and obtain their Well-Known Text (WKT) or GeoJSON representation, following the OGC Simple Features standard (ISO 19125-1), in WGS84 geographic coordinates (EPSG:4326).</p><p>It is intended to help researchers, data managers and students record the location of sampling sites, plots and study areas in metadata forms, data papers, databases and scripts without a GIS. Features include several base maps that need no API key (OpenStreetMap, Esri, OpenTopoMap, and the Spanish PNOA orthophoto and IGN base map), multi-geometry output, configurable precision, copy and download, a guided tutorial and an introduction to WKT with examples for R, Python, PostGIS and QGIS.</p><p>Online app: <a href=\"https://ajpelu.github.io/spatial_coord/\">https://ajpelu.github.io/spatial_coord/</a></p>",
+  "creators": [
+    {
+      "name": "Pérez-Luque, Antonio Jesús",
+      "orcid": "0000-0002-1747-0469",
+      "affiliation": "Andalusian Institute for Earth System Research (IISTA) and Department of Ecology, University of Granada, Spain"
+    }
+  ],
+  "license": "MIT",
+  "access_right": "open",
+  "language": "eng",
+  "keywords": [
+    "WKT",
+    "well-known text",
+    "GeoJSON",
+    "simple features",
+    "spatial data",
+    "Leaflet",
+    "metadata",
+    "research data management"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/ajpelu/spatial_coord",
+      "relation": "isSupplementTo",
+      "resource_type": "software",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://ajpelu.github.io/spatial_coord/",
+      "relation": "isDocumentedBy",
+      "scheme": "url"
+    }
+  ]
+}

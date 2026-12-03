@@ -1,181 +1,831 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
 <head>
   <meta charset="utf-8">
-  <title>Get WKT from Spatial features</title>
+  <title>spatial_coord · WKT</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Dibuja puntos, líneas y polígonos sobre un mapa y obtén su representación WKT o GeoJSON (EPSG:4326). Draw points, lines and polygons on a map and get their WKT or GeoJSON representation.">
 
-  <!-- Leaflet -->
+  <!-- Leaflet (pinned) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-  <!-- Leaflet Draw -->
+  <!-- Leaflet.draw (pinned) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css"/>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
 
-  <!-- Leaflet Providers -->
-  <script src="https://unpkg.com/leaflet-providers@latest/leaflet-providers.js"></script>
-
-  <!-- Intro.js -->
-  <link rel="stylesheet" href="https://unpkg.com/intro.js/minified/introjs.min.css" />
-  <script src="https://unpkg.com/intro.js/minified/intro.min.js"></script>
-
   <style>
+    :root {
+      --navy: #1B365D;
+      --green: #3C8045;
+      --bg: #f5f6f8;
+      --line: #d5d9e0;
+      --text: #1f2933;
+      --muted: #5f6b7a;
+    }
+    * { box-sizing: border-box; }
     body {
-      font-family: sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       margin: 0;
+      color: var(--text);
+      background: #fff;
     }
 
-    #map {
-      height: 500px;
-    }
-
-    #toolbar {
-      padding: 10px;
-      background: #f5f5f5;
-      border-bottom: 1px solid #ccc;
-    }
-
-    #container {
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
       padding: 10px 20px;
-      max-width: 800px;
-      margin-left: 40px;
+      background: var(--navy);
+      color: #fff;
     }
+    header h1 { font-size: 1.15rem; margin: 0; font-weight: 600; }
+    header .subtitle { font-size: .85rem; opacity: .8; }
+    header .spacer { flex: 1; }
 
-    label, textarea {
-      display: block;
-      margin-bottom: 10px;
-      width: 800px;
-      margin-left: 40px;
-    }
-
-    textarea {
-      height: 100px;
-      font-family: monospace;
-    }
-
-    button {
-      padding: 6px 12px;
-      margin-left: 40px;
-      background-color: #1B365D; 
-      color: white;
-      border: none;
+    .btn {
+      padding: 7px 14px;
+      background: var(--navy);
+      color: #fff;
+      border: 1px solid transparent;
       border-radius: 5px;
       cursor: pointer;
+      font: inherit;
+      font-size: .9rem;
+    }
+    .btn:hover { background: var(--green); }
+    .btn.secondary { background: #fff; color: var(--navy); border-color: var(--line); }
+    .btn.secondary:hover { background: var(--bg); }
+    header .btn { background: transparent; border-color: rgba(255,255,255,.5); }
+    header .btn:hover { background: rgba(255,255,255,.15); }
+
+    .lang-switch { display: inline-flex; border: 1px solid rgba(255,255,255,.5); border-radius: 5px; overflow: hidden; }
+    .lang-switch button {
+      background: transparent; color: #fff; border: 0; padding: 7px 10px; cursor: pointer; font: inherit; font-size: .85rem;
+    }
+    .lang-switch button[aria-pressed="true"] { background: #fff; color: var(--navy); font-weight: 600; }
+
+    /* Map */
+    #map { height: 60vh; min-height: 360px; }
+    .coords-control {
+      background: rgba(255,255,255,.9);
+      padding: 2px 8px;
+      font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+      border-radius: 4px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.2);
     }
 
-    button:hover {
-      background-color: #3C8045;
+    /* Output panel */
+    #panel {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px 20px 32px;
+    }
+    .options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: .9rem;
+    }
+    .options label { display: inline-flex; align-items: center; gap: 6px; }
+    select { font: inherit; padding: 3px 6px; }
+    #output-label { display: block; font-weight: 600; margin: 4px 0 6px; }
+    #output {
+      width: 100%;
+      height: 120px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: .85rem;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      resize: vertical;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    #status { color: var(--muted); font-size: .85rem; margin-top: 6px; }
+
+    footer {
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: .8rem;
+      padding: 12px 20px;
+      text-align: center;
+    }
+    footer a { color: var(--navy); }
+
+    /* Toast */
+    #toast {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+      background: var(--text); color: #fff; padding: 8px 16px; border-radius: 5px;
+      font-size: .9rem; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 3000;
+    }
+    #toast.show { opacity: 1; }
+
+    /* Help modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,.55);
+      display: none; align-items: center; justify-content: center; z-index: 2500; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 8px; max-width: 720px; width: 100%;
+      max-height: 88vh; overflow: auto; padding: 20px 24px; position: relative;
+    }
+    .modal h2 { margin-top: 0; color: var(--navy); }
+    .modal h3 { color: var(--navy); margin-bottom: 4px; }
+    .modal code, .modal pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; }
+    .modal pre { background: var(--bg); padding: 8px 10px; border-radius: 5px; overflow-x: auto; }
+    .modal table { border-collapse: collapse; font-size: .85rem; width: 100%; }
+    .modal td, .modal th { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
+    .modal .close { position: absolute; top: 10px; right: 12px; }
+
+    /* Guided tour */
+    #tour-highlight {
+      position: fixed; z-index: 2600; border-radius: 6px; pointer-events: none;
+      box-shadow: 0 0 0 4px #fff, 0 0 0 9999px rgba(15,23,42,.55);
+      transition: all .25s ease; display: none;
+    }
+    #tour-popover {
+      position: fixed; z-index: 2700; background: #fff; border-radius: 8px; width: 320px; max-width: calc(100vw - 24px);
+      padding: 14px 16px; box-shadow: 0 6px 24px rgba(0,0,0,.25); display: none; font-size: .92rem;
+    }
+    #tour-popover h4 { margin: 0 0 6px; color: var(--navy); }
+    #tour-popover p { margin: 0 0 12px; line-height: 1.4; }
+    #tour-popover .tour-nav { display: flex; align-items: center; gap: 6px; }
+    #tour-popover .tour-count { flex: 1; color: var(--muted); font-size: .8rem; }
+    #tour-popover .btn { padding: 5px 10px; font-size: .85rem; }
+
+    @media (max-width: 600px) {
+      header .subtitle { display: none; }
+      #map { height: 55vh; }
     }
   </style>
 </head>
 <body>
 
-<div id="toolbar">
-  <button id="tutorial-button" onclick="introJs().start()">Tutorial</button>
+<header>
+  <div>
+    <h1>spatial_coord</h1>
+    <div class="subtitle" data-i18n="subtitle"></div>
+  </div>
+  <div class="spacer"></div>
+  <button class="btn" id="help-button" data-i18n="help"></button>
+  <button class="btn" id="tour-button" data-i18n="tour"></button>
+  <div class="lang-switch" id="lang-switch" role="group" aria-label="Language">
+    <button data-lang="es" aria-pressed="true">ES</button>
+    <button data-lang="en" aria-pressed="false">EN</button>
+  </div>
+</header>
+
+<div id="map"></div>
+
+<main id="panel">
+  <div class="options" id="options">
+    <label>
+      <span data-i18n="format"></span>
+      <select id="format">
+        <option value="wkt">WKT</option>
+        <option value="geojson">GeoJSON</option>
+      </select>
+    </label>
+    <label>
+      <span data-i18n="decimals"></span>
+      <select id="decimals">
+        <option>3</option><option>4</option><option>5</option>
+        <option selected>6</option><option>7</option><option>8</option>
+      </select>
+    </label>
+    <label>
+      <input type="checkbox" id="multi">
+      <span data-i18n="multi"></span>
+    </label>
+  </div>
+
+  <label id="output-label" for="output" data-i18n="outputLabel"></label>
+  <textarea id="output" readonly spellcheck="false"></textarea>
+  <div id="status"></div>
+
+  <div class="actions" id="actions">
+    <button class="btn" id="copy-button" data-i18n="copy"></button>
+    <button class="btn secondary" id="download-button" data-i18n="download"></button>
+    <button class="btn secondary" id="clear-button" data-i18n="clear"></button>
+  </div>
+</main>
+
+<footer>
+  <span data-i18n="footer"></span>
+  · <a href="https://github.com/ajpelu/spatial_coord">GitHub</a>
+</footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- Help / introduction modal -->
+<div class="modal-backdrop" id="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title">
+  <div class="modal">
+    <button class="btn secondary close" id="help-close" aria-label="Close">✕</button>
+    <div id="help-content"></div>
+  </div>
 </div>
 
-<div id="map" data-intro="Este es el mapa base. Puedes acercarte, alejarte y moverte."></div>
-
-<div id="container" data-intro="Aquí verás, en formato WKT, el resultado de las geometrías que dibujes.">
-  <fieldset style="border: none; padding: 0;">
-    <label for="wkt">Geometría:</label>
-    <textarea id="wkt" readonly></textarea>
-    <button onclick="copiarWKT()" data-intro="Este botón copia el texto generado al portapapeles.">Copiar Información Espacial</button>
-    <button onclick="borrarGeometria()">Borrar Geometría</button>
-  </fieldset>
+<!-- Guided tour elements -->
+<div id="tour-highlight"></div>
+<div id="tour-popover" role="dialog" aria-live="polite">
+  <h4 id="tour-title"></h4>
+  <p id="tour-text"></p>
+  <div class="tour-nav">
+    <span class="tour-count" id="tour-count"></span>
+    <button class="btn secondary" id="tour-skip"></button>
+    <button class="btn secondary" id="tour-prev"></button>
+    <button class="btn" id="tour-next"></button>
+  </div>
 </div>
 
 <script>
-  window.onload = function () {
-    if (!localStorage.getItem("tutorialShown")) {
-      introJs().start();
-      localStorage.setItem("tutorialShown", "true");
+/* =========================================================
+ * 1. Translations
+ * ========================================================= */
+const I18N = {
+  es: {
+    subtitle: "Dibuja geometrías y obtén su representación WKT / GeoJSON (EPSG:4326)",
+    help: "¿Qué es WKT?",
+    tour: "Tutorial",
+    format: "Formato:",
+    decimals: "Decimales:",
+    multi: "Acumular geometrías (multi)",
+    outputLabel: "Geometría",
+    copy: "Copiar",
+    download: "Descargar",
+    clear: "Borrar geometrías",
+    copied: "Geometría copiada al portapapeles",
+    nothingToCopy: "Aún no hay ninguna geometría. Dibuja algo en el mapa.",
+    status0: "Sin geometrías. Usa las herramientas de dibujo del mapa (arriba a la izquierda).",
+    statusN: (n, t) => `${n} geometría${n > 1 ? "s" : ""} · tipo de salida: ${t}`,
+    footer: "Coordenadas en grados decimales WGS84 (EPSG:4326), orden longitud latitud.",
+    layers: {
+      osm: "OpenStreetMap",
+      light: "Esri gris claro",
+      esriImg: "Esri satélite",
+      esriTopo: "Esri topográfico",
+      otm: "OpenTopoMap",
+      pnoa: "PNOA ortofoto (IGN, España)",
+      ign: "Mapa base IGN (España)"
+    },
+    tourSteps: [
+      { title: "Bienvenida", text: "spatial_coord te permite dibujar puntos, líneas y polígonos y obtener sus coordenadas en formato WKT o GeoJSON. Este tutorial dura menos de un minuto." },
+      { el: "#map", title: "El mapa", text: "Desplázate arrastrando y usa la rueda del ratón o los botones +/− para hacer zoom. Abajo a la izquierda verás las coordenadas del cursor." },
+      { el: ".leaflet-control-layers", title: "Mapas base", text: "Aquí puedes cambiar el mapa de fondo: OpenStreetMap, imágenes de satélite, topográficos o la ortofoto PNOA del IGN para España." },
+      { el: ".leaflet-draw-section:first-child", title: "Herramientas de dibujo", text: "Elige qué dibujar: línea, polígono, rectángulo o punto. Para terminar una línea o polígono, pulsa de nuevo el último vértice (o el primero en un polígono)." },
+      { el: ".leaflet-draw-section:last-child", title: "Editar y borrar", text: "Modifica los vértices de lo que has dibujado o elimina geometrías concretas. Guarda los cambios con «Guardar»." },
+      { el: "#options", title: "Opciones de salida", text: "Elige formato (WKT o GeoJSON) y número de decimales (6 decimales ≈ 0,1 m). Marca «Acumular» para combinar varias geometrías en un MULTIPOINT, MULTIPOLYGON, etc." },
+      { el: "#output", title: "Resultado", text: "Aquí aparece la geometría en el formato elegido, lista para usar en R, Python, QGIS, PostGIS o cualquier base de datos." },
+      { el: "#actions", title: "Copiar y descargar", text: "Copia el texto al portapapeles, descárgalo como archivo o borra todas las geometrías para empezar de nuevo." },
+      { el: "#help-button", title: "Más información", text: "Si es la primera vez que trabajas con WKT, aquí tienes una introducción con ejemplos y cómo leerlo desde R, Python o PostGIS." }
+    ],
+    tourPrev: "Anterior", tourNext: "Siguiente", tourDone: "Terminar", tourSkip: "Saltar",
+    helpHtml: `
+      <h2 id="help-title">Introducción a WKT</h2>
+      <p><strong>WKT</strong> (<em>Well-Known Text</em>) es un formato de texto, definido por el estándar
+      <a href="https://www.ogc.org/standard/sfa/" target="_blank" rel="noopener">OGC Simple Features</a> (ISO 19125-1),
+      para describir geometrías vectoriales de forma legible y compacta. Es el formato que usan PostGIS, el paquete
+      <code>sf</code> de R, <code>shapely</code> en Python, QGIS y muchas bases de datos (p. ej., GBIF o repositorios de datos)
+      para almacenar o intercambiar la localización de un muestreo.</p>
+
+      <h3>Cómo usar la aplicación</h3>
+      <ol>
+        <li>Localiza tu zona de estudio en el mapa (puedes cambiar el mapa base con el icono de capas).</li>
+        <li>Elige una herramienta de dibujo (punto, línea, polígono o rectángulo) y dibuja sobre el mapa.</li>
+        <li>Copia o descarga la geometría que aparece debajo del mapa.</li>
+      </ol>
+
+      <h3>Tipos de geometría</h3>
+      <table>
+        <tr><th>Tipo</th><th>Ejemplo</th></tr>
+        <tr><td>Punto</td><td><code>POINT (-3.6 37.18)</code></td></tr>
+        <tr><td>Línea</td><td><code>LINESTRING (-3.6 37.1, -3.5 37.2, -3.4 37.2)</code></td></tr>
+        <tr><td>Polígono</td><td><code>POLYGON ((-3.6 37.1, -3.4 37.1, -3.4 37.3, -3.6 37.1))</code></td></tr>
+        <tr><td>Multipunto</td><td><code>MULTIPOINT ((-3.6 37.1), (-3.5 37.2))</code></td></tr>
+        <tr><td>Multipolígono</td><td><code>MULTIPOLYGON (((…)), ((…)))</code></td></tr>
+        <tr><td>Colección</td><td><code>GEOMETRYCOLLECTION (POINT (…), LINESTRING (…))</code></td></tr>
+      </table>
+
+      <h3>Tres cosas importantes</h3>
+      <ul>
+        <li><strong>Orden de coordenadas:</strong> <code>longitud latitud</code> (x y), no al revés.</li>
+        <li><strong>Sistema de referencia:</strong> grados decimales WGS84 (EPSG:4326). WKT no incluye el SRS; indícalo al leerlo.</li>
+        <li><strong>Polígonos cerrados:</strong> el primer y el último vértice coinciden.</li>
+      </ul>
+
+      <h3>Leer la geometría en otros programas</h3>
+      <p><strong>R (sf)</strong></p>
+      <pre>library(sf)
+g &lt;- st_as_sfc("POINT (-3.6 37.18)", crs = 4326)
+st_transform(g, 25830)  # a ETRS89 / UTM 30N</pre>
+      <p><strong>Python (shapely / geopandas)</strong></p>
+      <pre>from shapely import wkt
+g = wkt.loads("POINT (-3.6 37.18)")</pre>
+      <p><strong>PostGIS</strong></p>
+      <pre>SELECT ST_GeomFromText('POINT (-3.6 37.18)', 4326);</pre>
+      <p><strong>QGIS:</strong> pega el texto con el complemento <em>QuickWKT</em> o importa un CSV con una columna WKT.</p>
+    `
+  },
+  en: {
+    subtitle: "Draw geometries and get their WKT / GeoJSON representation (EPSG:4326)",
+    help: "What is WKT?",
+    tour: "Tutorial",
+    format: "Format:",
+    decimals: "Decimals:",
+    multi: "Accumulate geometries (multi)",
+    outputLabel: "Geometry",
+    copy: "Copy",
+    download: "Download",
+    clear: "Clear geometries",
+    copied: "Geometry copied to clipboard",
+    nothingToCopy: "There is no geometry yet. Draw something on the map.",
+    status0: "No geometries. Use the drawing tools on the map (top left).",
+    statusN: (n, t) => `${n} geometr${n > 1 ? "ies" : "y"} · output type: ${t}`,
+    footer: "Coordinates in WGS84 decimal degrees (EPSG:4326), longitude latitude order.",
+    layers: {
+      osm: "OpenStreetMap",
+      light: "Esri light grey",
+      esriImg: "Esri satellite",
+      esriTopo: "Esri topographic",
+      otm: "OpenTopoMap",
+      pnoa: "PNOA orthophoto (IGN, Spain)",
+      ign: "IGN base map (Spain)"
+    },
+    tourSteps: [
+      { title: "Welcome", text: "spatial_coord lets you draw points, lines and polygons and get their coordinates as WKT or GeoJSON. This tutorial takes less than a minute." },
+      { el: "#map", title: "The map", text: "Pan by dragging and zoom with the mouse wheel or the +/− buttons. The cursor coordinates are shown in the bottom-left corner." },
+      { el: ".leaflet-control-layers", title: "Base maps", text: "Switch the background map here: OpenStreetMap, satellite imagery, topographic maps or the IGN PNOA orthophoto for Spain." },
+      { el: ".leaflet-draw-section:first-child", title: "Drawing tools", text: "Choose what to draw: line, polygon, rectangle or point. To finish a line or polygon, click the last vertex again (or the first one for a polygon)." },
+      { el: ".leaflet-draw-section:last-child", title: "Edit and delete", text: "Move the vertices of what you drew or remove individual geometries. Confirm with “Save”." },
+      { el: "#options", title: "Output options", text: "Choose the format (WKT or GeoJSON) and the number of decimals (6 decimals ≈ 0.1 m). Tick “Accumulate” to combine several geometries into a MULTIPOINT, MULTIPOLYGON, etc." },
+      { el: "#output", title: "Result", text: "The geometry appears here in the selected format, ready to use in R, Python, QGIS, PostGIS or any database." },
+      { el: "#actions", title: "Copy and download", text: "Copy the text to the clipboard, download it as a file, or clear all geometries to start again." },
+      { el: "#help-button", title: "Learn more", text: "New to WKT? Here is a short introduction with examples and how to read it from R, Python or PostGIS." }
+    ],
+    tourPrev: "Back", tourNext: "Next", tourDone: "Done", tourSkip: "Skip",
+    helpHtml: `
+      <h2 id="help-title">Introduction to WKT</h2>
+      <p><strong>WKT</strong> (<em>Well-Known Text</em>) is a text format, defined by the
+      <a href="https://www.ogc.org/standard/sfa/" target="_blank" rel="noopener">OGC Simple Features</a> standard (ISO 19125-1),
+      for describing vector geometries in a compact, human-readable way. It is used by PostGIS, the R package
+      <code>sf</code>, Python's <code>shapely</code>, QGIS and many databases (e.g. GBIF or data repositories)
+      to store or exchange the location of a sampling site.</p>
+
+      <h3>How to use the app</h3>
+      <ol>
+        <li>Find your study area on the map (change the base map with the layers icon).</li>
+        <li>Pick a drawing tool (point, line, polygon or rectangle) and draw on the map.</li>
+        <li>Copy or download the geometry shown below the map.</li>
+      </ol>
+
+      <h3>Geometry types</h3>
+      <table>
+        <tr><th>Type</th><th>Example</th></tr>
+        <tr><td>Point</td><td><code>POINT (-3.6 37.18)</code></td></tr>
+        <tr><td>Line</td><td><code>LINESTRING (-3.6 37.1, -3.5 37.2, -3.4 37.2)</code></td></tr>
+        <tr><td>Polygon</td><td><code>POLYGON ((-3.6 37.1, -3.4 37.1, -3.4 37.3, -3.6 37.1))</code></td></tr>
+        <tr><td>Multipoint</td><td><code>MULTIPOINT ((-3.6 37.1), (-3.5 37.2))</code></td></tr>
+        <tr><td>Multipolygon</td><td><code>MULTIPOLYGON (((…)), ((…)))</code></td></tr>
+        <tr><td>Collection</td><td><code>GEOMETRYCOLLECTION (POINT (…), LINESTRING (…))</code></td></tr>
+      </table>
+
+      <h3>Three things to keep in mind</h3>
+      <ul>
+        <li><strong>Coordinate order:</strong> <code>longitude latitude</code> (x y), not the other way round.</li>
+        <li><strong>Reference system:</strong> WGS84 decimal degrees (EPSG:4326). WKT does not carry the CRS; declare it when reading.</li>
+        <li><strong>Closed polygons:</strong> the first and last vertices are identical.</li>
+      </ul>
+
+      <h3>Reading the geometry elsewhere</h3>
+      <p><strong>R (sf)</strong></p>
+      <pre>library(sf)
+g &lt;- st_as_sfc("POINT (-3.6 37.18)", crs = 4326)
+st_transform(g, 25830)  # to ETRS89 / UTM 30N</pre>
+      <p><strong>Python (shapely / geopandas)</strong></p>
+      <pre>from shapely import wkt
+g = wkt.loads("POINT (-3.6 37.18)")</pre>
+      <p><strong>PostGIS</strong></p>
+      <pre>SELECT ST_GeomFromText('POINT (-3.6 37.18)', 4326);</pre>
+      <p><strong>QGIS:</strong> paste the text with the <em>QuickWKT</em> plugin, or import a CSV with a WKT column.</p>
+    `
+  }
+};
+
+/* Leaflet.draw strings in Spanish (English = library defaults) */
+const DRAW_ES = {
+  draw: {
+    toolbar: {
+      actions: { title: "Cancelar dibujo", text: "Cancelar" },
+      finish: { title: "Terminar dibujo", text: "Terminar" },
+      undo: { title: "Borrar el último punto", text: "Borrar último punto" },
+      buttons: {
+        polyline: "Dibujar una línea",
+        polygon: "Dibujar un polígono",
+        rectangle: "Dibujar un rectángulo",
+        circle: "Dibujar un círculo",
+        marker: "Añadir un punto",
+        circlemarker: "Añadir un marcador circular"
+      }
+    },
+    handlers: {
+      circle: { tooltip: { start: "Haz clic y arrastra para dibujar un círculo." }, radius: "Radio" },
+      circlemarker: { tooltip: { start: "Haz clic en el mapa para situar el marcador." } },
+      marker: { tooltip: { start: "Haz clic en el mapa para situar el punto." } },
+      polygon: {
+        tooltip: {
+          start: "Haz clic para empezar a dibujar.",
+          cont: "Haz clic para seguir dibujando.",
+          end: "Haz clic en el primer punto para cerrar el polígono."
+        }
+      },
+      polyline: {
+        error: "<strong>Error:</strong> los bordes no pueden cruzarse.",
+        tooltip: {
+          start: "Haz clic para empezar la línea.",
+          cont: "Haz clic para seguir la línea.",
+          end: "Haz clic en el último punto para terminar la línea."
+        }
+      },
+      rectangle: { tooltip: { start: "Haz clic y arrastra para dibujar un rectángulo." } },
+      simpleshape: { tooltip: { end: "Suelta el ratón para terminar." } }
     }
-  };
+  },
+  edit: {
+    toolbar: {
+      actions: {
+        save: { title: "Guardar cambios", text: "Guardar" },
+        cancel: { title: "Cancelar la edición y descartar los cambios", text: "Cancelar" },
+        clearAll: { title: "Borrar todas las geometrías", text: "Borrar todo" }
+      },
+      buttons: {
+        edit: "Editar geometrías",
+        editDisabled: "No hay geometrías que editar",
+        remove: "Eliminar geometrías",
+        removeDisabled: "No hay geometrías que eliminar"
+      }
+    },
+    handlers: {
+      edit: { tooltip: { text: "Arrastra los vértices o el punto para editar.", subtext: "Pulsa «Cancelar» para deshacer los cambios." } },
+      remove: { tooltip: { text: "Haz clic en una geometría para eliminarla." } }
+    }
+  }
+};
+const DRAW_EN = JSON.parse(JSON.stringify(L.drawLocal));
 
-  const map = L.map('map').setView([40, -3], 7);
+function deepAssign(target, src) {
+  for (const k in src) {
+    if (src[k] && typeof src[k] === "object" && !Array.isArray(src[k])) {
+      target[k] = target[k] || {};
+      deepAssign(target[k], src[k]);
+    } else {
+      target[k] = src[k];
+    }
+  }
+  return target;
+}
 
-  const base = {
-    'CartoDB.Positron': L.tileLayer.provider('CartoDB.Positron').addTo(map),
-    'Esri Satélite': L.tileLayer.provider('Esri.WorldImagery'),
-    'Esri.WorldTopoMap': L.tileLayer.provider('Esri.WorldTopoMap')
-  };
+/* Small wrappers: localStorage may be unavailable (private mode, sandboxed iframes) */
+function store(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
+function recall(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 
-  const overlays = {};
-  L.control.layers(base, overlays, {collapsed: true}).addTo(map);
+function initialLanguage() {
+  const param = new URLSearchParams(location.search).get("lang");
+  if (param && I18N[param]) return param;
+  const saved = recall("spatial_coord.lang");
+  if (saved && I18N[saved]) return saved;
+  return (navigator.language || "es").toLowerCase().startsWith("es") ? "es" : "en";
+}
 
-  const drawnItems = new L.FeatureGroup();
-  map.addLayer(drawnItems);
+let lang = initialLanguage();
+const t = (key) => I18N[lang][key];
 
-  const drawControl = new L.Control.Draw({
+/* =========================================================
+ * 2. Map and base layers (no API keys required)
+ * ========================================================= */
+const map = L.map("map").setView([40, -3.5], 6);
+L.control.scale({ imperial: false }).addTo(map);
+
+const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const ESRI_ATTR = 'Tiles &copy; <a href="https://www.esri.com">Esri</a>';
+const IGN_ATTR = '&copy; <a href="https://www.ign.es">Instituto Geográfico Nacional</a> (CC BY 4.0)';
+const IGN_WMTS = (service, layer, fmt) =>
+  `https://www.ign.es/wmts/${service}?request=GetTile&service=WMTS&VERSION=1.0.0&Layer=${layer}` +
+  `&Style=default&Format=${fmt}&TileMatrixSet=GoogleMapsCompatible&TileMatrix={z}&TileRow={y}&TileCol={x}`;
+
+const baseLayers = {
+  osm: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: OSM_ATTR }),
+  light: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 16, attribution: ESRI_ATTR + " — Esri, HERE, Garmin, &copy; OpenStreetMap contributors" }),
+  esriImg: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 19, attribution: ESRI_ATTR + " — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community" }),
+  esriTopo: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 19, attribution: ESRI_ATTR + " — Esri, HERE, Garmin, FAO, NOAA, USGS, &copy; OpenStreetMap contributors" }),
+  otm: L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+    { maxZoom: 17, attribution: 'Map data: ' + OSM_ATTR + ', SRTM | Style: &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)' }),
+  pnoa: L.tileLayer(IGN_WMTS("pnoa-ma", "OI.OrthoimageCoverage", "image/jpeg"),
+    { maxZoom: 20, attribution: "PNOA " + IGN_ATTR }),
+  ign: L.tileLayer(IGN_WMTS("ign-base", "IGNBaseTodo", "image/png"),
+    { maxZoom: 20, attribution: IGN_ATTR })
+};
+baseLayers.osm.addTo(map);
+
+let layersControl = null;
+function buildLayersControl() {
+  if (layersControl) map.removeControl(layersControl);
+  const named = {};
+  for (const key in baseLayers) named[t("layers")[key]] = baseLayers[key];
+  layersControl = L.control.layers(named, {}, { collapsed: true, position: "topright" }).addTo(map);
+}
+
+/* Cursor coordinates */
+const CoordsControl = L.Control.extend({
+  options: { position: "bottomleft" },
+  onAdd: function () {
+    this._div = L.DomUtil.create("div", "coords-control");
+    this._div.textContent = "lon —  lat —";
+    return this._div;
+  },
+  update: function (latlng) {
+    this._div.textContent = `lon ${latlng.lng.toFixed(5)}  lat ${latlng.lat.toFixed(5)}`;
+  }
+});
+const coordsControl = new CoordsControl().addTo(map);
+map.on("mousemove", (e) => coordsControl.update(e.latlng));
+
+/* =========================================================
+ * 3. Drawing
+ * ========================================================= */
+const drawnItems = new L.FeatureGroup().addTo(map);
+let drawControl = null;
+
+function buildDrawControl() {
+  if (drawControl) map.removeControl(drawControl);
+  deepAssign(L.drawLocal, lang === "es" ? DRAW_ES : DRAW_EN);
+  drawControl = new L.Control.Draw({
+    position: "topleft",
     edit: { featureGroup: drawnItems },
     draw: {
-      polygon: true,
-      polyline: false,
-      rectangle: true,
-      polyline: true,
+      polyline: { shapeOptions: { color: "#1B365D", weight: 3 } },
+      polygon: { allowIntersection: false, showArea: false, shapeOptions: { color: "#1B365D" } },
+      rectangle: { showArea: false, shapeOptions: { color: "#1B365D" } },
       marker: true,
-      circle: false,
+      circle: false,        // circles have no WKT equivalent
       circlemarker: false
     }
   });
   map.addControl(drawControl);
+}
 
-  function coordsToWKT(coords) {
-    return coords.map(c => c.join(" ")).join(", ");
+map.on(L.Draw.Event.CREATED, (e) => {
+  if (!document.getElementById("multi").checked) drawnItems.clearLayers();
+  drawnItems.addLayer(e.layer);
+  updateOutput();
+});
+map.on(L.Draw.Event.EDITED, updateOutput);
+map.on(L.Draw.Event.DELETED, updateOutput);
+
+/* =========================================================
+ * 4. Geometry -> WKT / GeoJSON
+ * ========================================================= */
+function roundCoords(coords, d) {
+  if (typeof coords[0] === "number") return coords.map((v) => Number(v.toFixed(d)));
+  return coords.map((c) => roundCoords(c, d));
+}
+
+function roundGeometry(g, d) {
+  if (g.type === "GeometryCollection") {
+    return { type: g.type, geometries: g.geometries.map((x) => roundGeometry(x, d)) };
   }
+  return { type: g.type, coordinates: roundCoords(g.coordinates, d) };
+}
 
-  function toWKT(geojson) {
-    const type = geojson.type;
-    const coords = geojson.coordinates;
-
-    switch (type) {
-      case "Point":
-        return `POINT (${coords.join(" ")})`;
-      case "LineString":
-        return `LINESTRING (${coordsToWKT(coords)})`;
-      case "Polygon":
-        return `POLYGON ((${coordsToWKT(coords[0])}))`;
-      case "MultiPolygon":
-        return `MULTIPOLYGON (${coords.map(ring => '((' + coordsToWKT(ring[0]) + '))').join(", ")})`;
-      default:
-        return "UNSUPPORTED GEOMETRY";
-    }
+/* Merge the drawn geometries into a single one */
+function combineGeometries(geoms) {
+  if (geoms.length === 0) return null;
+  if (geoms.length === 1) return geoms[0];
+  const types = new Set(geoms.map((g) => g.type));
+  if (types.size === 1) {
+    const only = geoms[0].type;
+    if (only === "Point") return { type: "MultiPoint", coordinates: geoms.map((g) => g.coordinates) };
+    if (only === "LineString") return { type: "MultiLineString", coordinates: geoms.map((g) => g.coordinates) };
+    if (only === "Polygon") return { type: "MultiPolygon", coordinates: geoms.map((g) => g.coordinates) };
   }
+  return { type: "GeometryCollection", geometries: geoms };
+}
 
-  function updateWKT() {
-    const layers = drawnItems.getLayers();
-    if (layers.length > 0) {
-      const geojson = layers[0].toGeoJSON().geometry;
-      const wkt = toWKT(geojson);
-      document.getElementById("wkt").value = wkt;
-    } else {
-      document.getElementById("wkt").value = '';
-    }
+const pt = (c) => c.join(" ");
+const seq = (cs) => cs.map(pt).join(", ");
+const rings = (rs) => rs.map((r) => `(${seq(r)})`).join(", ");
+
+function toWKT(g) {
+  const c = g.coordinates;
+  switch (g.type) {
+    case "Point":              return `POINT (${pt(c)})`;
+    case "MultiPoint":         return `MULTIPOINT (${c.map((p) => `(${pt(p)})`).join(", ")})`;
+    case "LineString":         return `LINESTRING (${seq(c)})`;
+    case "MultiLineString":    return `MULTILINESTRING (${rings(c)})`;
+    case "Polygon":            return `POLYGON (${rings(c)})`;
+    case "MultiPolygon":       return `MULTIPOLYGON (${c.map((p) => `(${rings(p)})`).join(", ")})`;
+    case "GeometryCollection": return `GEOMETRYCOLLECTION (${g.geometries.map(toWKT).join(", ")})`;
+    default:                   return "UNSUPPORTED GEOMETRY";
   }
+}
 
-  function copiarWKT() {
-    const textarea = document.getElementById("wkt");
-    textarea.select();
-    textarea.setSelectionRange(0, 99999);
+/* Indented GeoJSON with each coordinate pair kept on one line */
+function prettyGeoJSON(g) {
+  return JSON.stringify(g, null, 2)
+    .replace(/\[\s*(-?[\d.eE+-]+),\s*(-?[\d.eE+-]+)\s*\]/g, "[$1, $2]");
+}
+
+function currentGeometry() {
+  const d = parseInt(document.getElementById("decimals").value, 10);
+  const geoms = drawnItems.getLayers().map((l) => roundGeometry(l.toGeoJSON().geometry, d));
+  return combineGeometries(geoms);
+}
+
+function updateOutput() {
+  const out = document.getElementById("output");
+  const status = document.getElementById("status");
+  const g = currentGeometry();
+  if (!g) {
+    out.value = "";
+    status.textContent = t("status0");
+    return;
+  }
+  const fmt = document.getElementById("format").value;
+  out.value = fmt === "wkt" ? toWKT(g) : prettyGeoJSON(g);
+  status.textContent = t("statusN")(drawnItems.getLayers().length, g.type);
+}
+
+["format", "decimals"].forEach((id) => document.getElementById(id).addEventListener("change", updateOutput));
+
+/* =========================================================
+ * 5. Actions
+ * ========================================================= */
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+async function copyOutput() {
+  const text = document.getElementById("output").value;
+  if (!text) return toast(t("nothingToCopy"));
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (e) {
+    const ta = document.getElementById("output");
+    ta.select();
     document.execCommand("copy");
-    alert("Información espacial copiada al portapapeles");
   }
+  toast(t("copied"));
+}
 
-  function borrarGeometria() {
-    drawnItems.clearLayers();
-    updateWKT();
+function downloadOutput() {
+  const text = document.getElementById("output").value;
+  if (!text) return toast(t("nothingToCopy"));
+  const fmt = document.getElementById("format").value;
+  const blob = new Blob([text + "\n"], { type: fmt === "wkt" ? "text/plain" : "application/geo+json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = fmt === "wkt" ? "geometry.wkt" : "geometry.geojson";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+}
+
+function clearGeometries() {
+  drawnItems.clearLayers();
+  updateOutput();
+}
+
+document.getElementById("copy-button").addEventListener("click", copyOutput);
+document.getElementById("download-button").addEventListener("click", downloadOutput);
+document.getElementById("clear-button").addEventListener("click", clearGeometries);
+
+/* =========================================================
+ * 6. Help modal
+ * ========================================================= */
+const helpModal = document.getElementById("help-modal");
+function openHelp() { endTour(); helpModal.classList.add("open"); }
+function closeHelp() { helpModal.classList.remove("open"); }
+document.getElementById("help-button").addEventListener("click", openHelp);
+document.getElementById("help-close").addEventListener("click", closeHelp);
+helpModal.addEventListener("click", (e) => { if (e.target === helpModal) closeHelp(); });
+
+/* =========================================================
+ * 7. Guided tour (dependency-free)
+ * ========================================================= */
+let tourIndex = -1;
+const hl = document.getElementById("tour-highlight");
+const pop = document.getElementById("tour-popover");
+
+function placeTour() {
+  const steps = t("tourSteps");
+  const step = steps[tourIndex];
+  document.getElementById("tour-title").textContent = step.title;
+  document.getElementById("tour-text").textContent = step.text;
+  document.getElementById("tour-count").textContent = `${tourIndex + 1} / ${steps.length}`;
+  document.getElementById("tour-prev").textContent = t("tourPrev");
+  document.getElementById("tour-prev").style.display = tourIndex === 0 ? "none" : "";
+  document.getElementById("tour-next").textContent = tourIndex === steps.length - 1 ? t("tourDone") : t("tourNext");
+  document.getElementById("tour-skip").textContent = t("tourSkip");
+
+  const target = step.el ? document.querySelector(step.el) : null;
+  pop.style.display = "block";
+  const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  const vw = window.innerWidth, vh = window.innerHeight, m = 12;
+
+  if (!target) {
+    hl.style.display = "block";
+    Object.assign(hl.style, { left: vw / 2 + "px", top: vh / 2 + "px", width: "0px", height: "0px" });
+    pop.style.left = Math.max(m, (vw - pw) / 2) + "px";
+    pop.style.top = Math.max(m, (vh - ph) / 2) + "px";
+    return;
   }
-
-  map.on('draw:created', function (e) {
-    drawnItems.clearLayers();
-    drawnItems.addLayer(e.layer);
-    updateWKT();
+  target.scrollIntoView({ block: "nearest", behavior: "instant" });
+  const r = target.getBoundingClientRect();
+  const pad = 6;
+  hl.style.display = "block";
+  Object.assign(hl.style, {
+    left: r.left - pad + "px", top: r.top - pad + "px",
+    width: r.width + 2 * pad + "px", height: r.height + 2 * pad + "px"
   });
 
-  map.on('draw:edited', updateWKT);
-  map.on('draw:deleted', updateWKT);
+  // Prefer below, then above, then inside (for large elements such as the map)
+  let top;
+  if (r.bottom + pad + m + ph < vh) top = r.bottom + pad + m;
+  else if (r.top - pad - m - ph > 0) top = r.top - pad - m - ph;
+  else top = Math.min(vh - ph - m, Math.max(m, r.top + 40));
+  let left = Math.min(vw - pw - m, Math.max(m, r.left));
+  pop.style.top = top + "px";
+  pop.style.left = left + "px";
+}
+
+function startTour() {
+  closeHelp();
+  tourIndex = 0;
+  placeTour();
+  store("spatial_coord.tourShown", "true");
+}
+function endTour() {
+  tourIndex = -1;
+  hl.style.display = "none";
+  pop.style.display = "none";
+}
+document.getElementById("tour-button").addEventListener("click", startTour);
+document.getElementById("tour-skip").addEventListener("click", endTour);
+document.getElementById("tour-prev").addEventListener("click", () => { tourIndex--; placeTour(); });
+document.getElementById("tour-next").addEventListener("click", () => {
+  if (tourIndex >= t("tourSteps").length - 1) endTour();
+  else { tourIndex++; placeTour(); }
+});
+window.addEventListener("resize", () => { if (tourIndex >= 0) placeTour(); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { endTour(); closeHelp(); }
+  if (tourIndex < 0) return;
+  if (e.key === "ArrowRight") document.getElementById("tour-next").click();
+  if (e.key === "ArrowLeft" && tourIndex > 0) document.getElementById("tour-prev").click();
+});
+
+/* =========================================================
+ * 8. Language switching
+ * ========================================================= */
+function applyLanguage(newLang) {
+  lang = newLang;
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.getElementById("help-content").innerHTML = t("helpHtml");
+  document.querySelectorAll("#lang-switch button").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.lang === lang));
+  });
+  buildLayersControl();
+  buildDrawControl();
+  updateOutput();
+  if (tourIndex >= 0) placeTour();
+  store("spatial_coord.lang", lang);
+  const url = new URL(location.href);
+  url.searchParams.set("lang", lang);
+  history.replaceState(null, "", url);
+}
+document.querySelectorAll("#lang-switch button").forEach((b) =>
+  b.addEventListener("click", () => applyLanguage(b.dataset.lang))
+);
+
+/* =========================================================
+ * 9. Start
+ * ========================================================= */
+applyLanguage(lang);
+if (!recall("spatial_coord.tourShown")) {
+  setTimeout(startTour, 400);
+}
 </script>
 
 </body>

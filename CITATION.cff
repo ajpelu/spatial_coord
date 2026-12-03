@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata from this file."
+type: software
+title: "spatial_coord: a web app to draw spatial features and get their WKT representation"
+abstract: >-
+  spatial_coord is a lightweight, bilingual (Spanish/English) web app to draw points, lines and
+  polygons on an interactive map and obtain their Well-Known Text (WKT) or GeoJSON representation
+  (OGC Simple Features, ISO 19125-1) in WGS84 (EPSG:4326). It is intended to help researchers,
+  data managers and students record the location of sampling sites and study areas in metadata,
+  databases and scripts.
+authors:
+  - family-names: "Pérez-Luque"
+    given-names: "Antonio Jesús"
+    orcid: "https://orcid.org/0000-0002-1747-0469"
+    email: "ajperez@ugr.es"
+    affiliation: "Andalusian Institute for Earth System Research (IISTA) and Department of Ecology, University of Granada, Spain"
+version: "1.0.0"
+date-released: "2026-12-03"
+license: MIT
+repository-code: "https://github.com/ajpelu/spatial_coord"
+url: "https://ajpelu.github.io/spatial_coord/"
+keywords:
+  - WKT
+  - well-known text
+  - GeoJSON
+  - simple features
+  - spatial data
+  - Leaflet
+  - metadata
+  - research data management
