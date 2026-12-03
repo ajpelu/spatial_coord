@@ -146,16 +146,38 @@ block, translate it, and add a button to `#lang-switch`. The language is chosen 
 
 The guided tour is written in plain JavaScript (no extra dependency).
 
+## Author
+
+**Antonio Jesús Pérez-Luque**
+[![ORCID](https://img.shields.io/badge/ORCID-0000--0002--1747--0469-A6CE39?logo=orcid&logoColor=white)](https://orcid.org/0000-0002-1747-0469)\
+Andalusian Institute for Earth System Research (IISTA) and Department of Ecology,
+University of Granada, Spain\
+[ajperez@ugr.es](mailto:ajperez@ugr.es)
+
 ## Citation
 
-If you use spatial_coord in your work, please cite it. Citation metadata are provided in
-[`CITATION.cff`](CITATION.cff); each release is archived in [Zenodo](https://zenodo.org) with a DOI.
+If you use spatial_coord in your work, please cite it:
 
 > Pérez-Luque, A.J. (2026). *spatial_coord: a web app to draw spatial features and get their
 > WKT representation* (v1.0.0). Zenodo. https://doi.org/10.5281/zenodo.24778620
 
+```bibtex
+@software{perezluque_2026_spatial_coord,
+  author    = {Pérez-Luque, Antonio Jesús},
+  title     = {spatial_coord: a web app to draw spatial features and get their WKT representation},
+  version   = {v1.0.0},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.24778620},
+  url       = {https://doi.org/10.5281/zenodo.24778620}
+}
+```
+
 To cite all versions (always resolving to the latest release), use the concept DOI
 [10.5281/zenodo.24778619](https://doi.org/10.5281/zenodo.24778619).
+Citation metadata are also provided in [`CITATION.cff`](CITATION.cff) (GitHub's
+*Cite this repository* button) and in the [Zenodo record](https://doi.org/10.5281/zenodo.24778619),
+which offers other formats (APA, RIS, CSL…).
 
 ## License
 
@@ -186,3 +208,12 @@ en un formulario de metadatos, un *data paper*, una base de datos o un script, s
 
 Las coordenadas se expresan en grados decimales WGS84 (EPSG:4326), en orden **longitud latitud**.
 Consulta el [tutorial en español](docs/tutorial_es.md) para un ejemplo completo.
+
+**Cómo citarlo**
+
+> Pérez-Luque, A.J. (2026). *spatial_coord: a web app to draw spatial features and get their
+> WKT representation* (v1.0.0). Zenodo. https://doi.org/10.5281/zenodo.24778620
+
+Autor: Antonio Jesús Pérez-Luque
+([ORCID 0000-0002-1747-0469](https://orcid.org/0000-0002-1747-0469)), Universidad de Granada.
+El formato BibTeX está en la sección [Citation](#citation).
