@@ -15,6 +15,14 @@ authors:
     email: "ajperez@ugr.es"
     affiliation: "Andalusian Institute for Earth System Research (IISTA) and Department of Ecology, University of Granada, Spain"
 version: "1.0.0"
+doi: "10.5281/zenodo.24778619"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24778619"
+    description: "Concept DOI (all versions)"
+  - type: doi
+    value: "10.5281/zenodo.24778620"
+    description: "Version DOI (v1.0.0)"
 date-released: "2026-12-03"
 license: MIT
 repository-code: "https://github.com/ajpelu/spatial_coord"

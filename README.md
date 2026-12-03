@@ -3,9 +3,7 @@
 <!-- badges: start -->
 [![App](https://img.shields.io/badge/app-online-1B365D)](https://ajpelu.github.io/spatial_coord/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3C8045.svg)](LICENSE)
-<!-- After the first Zenodo release, add the DOI badge here, e.g.:
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX)
--->
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24778619.svg)](https://doi.org/10.5281/zenodo.24778619)
 <!-- badges: end -->
 
 **spatial_coord** is a lightweight web app to draw spatial features on a map and obtain their
@@ -154,7 +152,10 @@ If you use spatial_coord in your work, please cite it. Citation metadata are pro
 [`CITATION.cff`](CITATION.cff); each release is archived in [Zenodo](https://zenodo.org) with a DOI.
 
 > Pérez-Luque, A.J. (2026). *spatial_coord: a web app to draw spatial features and get their
-> WKT representation* (v1.0.0). Zenodo. https://doi.org/10.5281/zenodo.XXXXXXX
+> WKT representation* (v1.0.0). Zenodo. https://doi.org/10.5281/zenodo.24778620
+
+To cite all versions (always resolving to the latest release), use the concept DOI
+[10.5281/zenodo.24778619](https://doi.org/10.5281/zenodo.24778619).
 
 ## License
 
