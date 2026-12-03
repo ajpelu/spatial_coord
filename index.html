@@ -141,6 +141,12 @@
     .modal table { border-collapse: collapse; font-size: .85rem; width: 100%; }
     .modal td, .modal th { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
     .modal .close { position: absolute; top: 10px; right: 12px; }
+    .cite-box { position: relative; }
+    .cite-box pre { white-space: pre-wrap; word-break: break-word; padding-right: 80px; }
+    .cite-box .btn { position: absolute; top: 6px; right: 6px; padding: 4px 10px; font-size: .8rem; }
+    .orcid { display: inline-flex; align-items: center; gap: 4px; }
+    .orcid-icon { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #A6CE39;
+      color: #fff; font: bold 9px/16px sans-serif; text-align: center; }
 
     /* Guided tour */
     #tour-highlight {
@@ -174,6 +180,7 @@
   <div class="spacer"></div>
   <button class="btn" id="help-button" data-i18n="help"></button>
   <button class="btn" id="tour-button" data-i18n="tour"></button>
+  <button class="btn" id="cite-button" data-i18n="cite"></button>
   <div class="lang-switch" id="lang-switch" role="group" aria-label="Language">
     <button data-lang="es" aria-pressed="true">ES</button>
     <button data-lang="en" aria-pressed="false">EN</button>
@@ -217,6 +224,8 @@
 
 <footer>
   <span data-i18n="footer"></span>
+  · <a href="#" id="cite-link" data-i18n="cite"></a>
+  · <a href="https://doi.org/10.5281/zenodo.24778619">DOI 10.5281/zenodo.24778619</a>
   · <a href="https://github.com/ajpelu/spatial_coord">GitHub</a>
 </footer>
 
@@ -245,6 +254,38 @@
 
 <script>
 /* =========================================================
+ * 0. Citation (edit here for new releases)
+ * ========================================================= */
+const CITATION = {
+  version: "v1.0.0",
+  versionDoi: "10.5281/zenodo.24778620",
+  conceptDoi: "10.5281/zenodo.24778619",
+  orcid: "0000-0002-1747-0469"
+};
+CITATION.text =
+  `Pérez-Luque, A.J. (2026). spatial_coord: a web app to draw spatial features and get their ` +
+  `WKT representation (${CITATION.version}). Zenodo. https://doi.org/${CITATION.versionDoi}`;
+CITATION.bibtex =
+`@software{perezluque_2026_spatial_coord,
+  author    = {Pérez-Luque, Antonio Jesús},
+  title     = {spatial_coord: a web app to draw spatial features and get their WKT representation},
+  version   = {${CITATION.version}},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {${CITATION.versionDoi}},
+  url       = {https://doi.org/${CITATION.versionDoi}}
+}`;
+const esc = (x) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const citeBlocks = (copyLabel) => `
+  <div class="cite-box"><pre id="cite-text">${esc(CITATION.text)}</pre>
+    <button class="btn" data-copy="cite-text">${copyLabel}</button></div>
+  <p><strong>BibTeX</strong></p>
+  <div class="cite-box"><pre id="cite-bibtex">${esc(CITATION.bibtex)}</pre>
+    <button class="btn" data-copy="cite-bibtex">${copyLabel}</button></div>`;
+const orcidLink = `<a class="orcid" href="https://orcid.org/${CITATION.orcid}" target="_blank" rel="noopener">` +
+  `<span class="orcid-icon">iD</span>${CITATION.orcid}</a>`;
+
+/* =========================================================
  * 1. Translations
  * ========================================================= */
 const I18N = {
@@ -252,6 +293,7 @@ const I18N = {
     subtitle: "Dibuja geometrías y obtén su representación WKT / GeoJSON (EPSG:4326)",
     help: "¿Qué es WKT?",
     tour: "Tutorial",
+    cite: "Cómo citar",
     format: "Formato:",
     decimals: "Decimales:",
     multi: "Acumular geometrías (multi)",
@@ -282,9 +324,28 @@ const I18N = {
       { el: "#options", title: "Opciones de salida", text: "Elige formato (WKT o GeoJSON) y número de decimales (6 decimales ≈ 0,1 m). Marca «Acumular» para combinar varias geometrías en un MULTIPOINT, MULTIPOLYGON, etc." },
       { el: "#output", title: "Resultado", text: "Aquí aparece la geometría en el formato elegido, lista para usar en R, Python, QGIS, PostGIS o cualquier base de datos." },
       { el: "#actions", title: "Copiar y descargar", text: "Copia el texto al portapapeles, descárgalo como archivo o borra todas las geometrías para empezar de nuevo." },
-      { el: "#help-button", title: "Más información", text: "Si es la primera vez que trabajas con WKT, aquí tienes una introducción con ejemplos y cómo leerlo desde R, Python o PostGIS." }
+      { el: "#help-button", title: "Más información", text: "Si es la primera vez que trabajas con WKT, aquí tienes una introducción con ejemplos y cómo leerlo desde R, Python o PostGIS." },
+      { el: "#cite-button", title: "Cómo citar", text: "Si usas spatial_coord en un trabajo, aquí tienes la referencia (texto y BibTeX) con su DOI de Zenodo." }
     ],
     tourPrev: "Anterior", tourNext: "Siguiente", tourDone: "Terminar", tourSkip: "Saltar",
+    citeCopied: "Referencia copiada al portapapeles",
+    citeHtml: () => `
+      <h2 id="help-title">Cómo citar spatial_coord</h2>
+      <p>Si utilizas esta aplicación en un artículo, un informe, un TFG/TFM o un conjunto de datos,
+      por favor cítala así:</p>
+      ${citeBlocks("Copiar")}
+      <p>Para citar todas las versiones (el enlace lleva siempre a la última), usa el DOI general
+      <a href="https://doi.org/${CITATION.conceptDoi}" target="_blank" rel="noopener">${CITATION.conceptDoi}</a>.
+      En <a href="https://doi.org/${CITATION.conceptDoi}" target="_blank" rel="noopener">Zenodo</a>
+      encontrarás la referencia en otros formatos (APA, RIS, CSL…).</p>
+      <h3>Autor</h3>
+      <p>Antonio Jesús Pérez-Luque · ${orcidLink}<br>
+      Instituto Interuniversitario de Investigación del Sistema Tierra en Andalucía (IISTA) y
+      Departamento de Ecología, Universidad de Granada<br>
+      <a href="mailto:ajperez@ugr.es">ajperez@ugr.es</a></p>
+      <p>Código fuente (licencia MIT):
+      <a href="https://github.com/ajpelu/spatial_coord" target="_blank" rel="noopener">github.com/ajpelu/spatial_coord</a></p>
+    `,
     helpHtml: `
       <h2 id="help-title">Introducción a WKT</h2>
       <p><strong>WKT</strong> (<em>Well-Known Text</em>) es un formato de texto, definido por el estándar
@@ -335,6 +396,7 @@ g = wkt.loads("POINT (-3.6 37.18)")</pre>
     subtitle: "Draw geometries and get their WKT / GeoJSON representation (EPSG:4326)",
     help: "What is WKT?",
     tour: "Tutorial",
+    cite: "How to cite",
     format: "Format:",
     decimals: "Decimals:",
     multi: "Accumulate geometries (multi)",
@@ -365,9 +427,27 @@ g = wkt.loads("POINT (-3.6 37.18)")</pre>
       { el: "#options", title: "Output options", text: "Choose the format (WKT or GeoJSON) and the number of decimals (6 decimals ≈ 0.1 m). Tick “Accumulate” to combine several geometries into a MULTIPOINT, MULTIPOLYGON, etc." },
       { el: "#output", title: "Result", text: "The geometry appears here in the selected format, ready to use in R, Python, QGIS, PostGIS or any database." },
       { el: "#actions", title: "Copy and download", text: "Copy the text to the clipboard, download it as a file, or clear all geometries to start again." },
-      { el: "#help-button", title: "Learn more", text: "New to WKT? Here is a short introduction with examples and how to read it from R, Python or PostGIS." }
+      { el: "#help-button", title: "Learn more", text: "New to WKT? Here is a short introduction with examples and how to read it from R, Python or PostGIS." },
+      { el: "#cite-button", title: "How to cite", text: "If you use spatial_coord in your work, here is the reference (text and BibTeX) with its Zenodo DOI." }
     ],
     tourPrev: "Back", tourNext: "Next", tourDone: "Done", tourSkip: "Skip",
+    citeCopied: "Reference copied to clipboard",
+    citeHtml: () => `
+      <h2 id="help-title">How to cite spatial_coord</h2>
+      <p>If you use this app in a paper, report, thesis or dataset, please cite it as:</p>
+      ${citeBlocks("Copy")}
+      <p>To cite all versions (the link always resolves to the latest one), use the concept DOI
+      <a href="https://doi.org/${CITATION.conceptDoi}" target="_blank" rel="noopener">${CITATION.conceptDoi}</a>.
+      The <a href="https://doi.org/${CITATION.conceptDoi}" target="_blank" rel="noopener">Zenodo record</a>
+      provides the reference in other formats (APA, RIS, CSL…).</p>
+      <h3>Author</h3>
+      <p>Antonio Jesús Pérez-Luque · ${orcidLink}<br>
+      Andalusian Institute for Earth System Research (IISTA) and Department of Ecology,
+      University of Granada, Spain<br>
+      <a href="mailto:ajperez@ugr.es">ajperez@ugr.es</a></p>
+      <p>Source code (MIT licence):
+      <a href="https://github.com/ajpelu/spatial_coord" target="_blank" rel="noopener">github.com/ajpelu/spatial_coord</a></p>
+    `,
     helpHtml: `
       <h2 id="help-title">Introduction to WKT</h2>
       <p><strong>WKT</strong> (<em>Well-Known Text</em>) is a text format, defined by the
@@ -714,9 +794,27 @@ document.getElementById("clear-button").addEventListener("click", clearGeometrie
  * 6. Help modal
  * ========================================================= */
 const helpModal = document.getElementById("help-modal");
-function openHelp() { endTour(); helpModal.classList.add("open"); }
+let modalView = "help"; // "help" | "cite"
+function renderModal() {
+  document.getElementById("help-content").innerHTML = modalView === "cite" ? t("citeHtml")() : t("helpHtml");
+}
+function openModal(view) { endTour(); modalView = view; renderModal(); helpModal.classList.add("open"); }
+const openHelp = () => openModal("help");
 function closeHelp() { helpModal.classList.remove("open"); }
 document.getElementById("help-button").addEventListener("click", openHelp);
+document.getElementById("cite-button").addEventListener("click", () => openModal("cite"));
+document.getElementById("cite-link").addEventListener("click", (e) => { e.preventDefault(); openModal("cite"); });
+document.getElementById("help-content").addEventListener("click", async (e) => {
+  const id = e.target.dataset && e.target.dataset.copy;
+  if (!id) return;
+  const text = document.getElementById(id).textContent;
+  try { await navigator.clipboard.writeText(text); }
+  catch (err) {
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+  }
+  toast(t("citeCopied"));
+});
 document.getElementById("help-close").addEventListener("click", closeHelp);
 helpModal.addEventListener("click", (e) => { if (e.target === helpModal) closeHelp(); });
 
@@ -802,7 +900,7 @@ function applyLanguage(newLang) {
   lang = newLang;
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
-  document.getElementById("help-content").innerHTML = t("helpHtml");
+  renderModal();
   document.querySelectorAll("#lang-switch button").forEach((b) => {
     b.setAttribute("aria-pressed", String(b.dataset.lang === lang));
   });

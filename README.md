@@ -35,6 +35,7 @@ opening a GIS.
 - **Bilingual interface** (Spanish / English), including the drawing tools.
 - Built-in **guided tutorial** (shown on the first visit) and an **introduction to WKT** with
   examples for R, Python, PostGIS and QGIS.
+- **How to cite** dialog with the reference in text and BibTeX, ready to copy.
 - A single static HTML file: no build step, no server, no tracking.
 
 ## Quick start

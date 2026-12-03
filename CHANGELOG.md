@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- "How to cite" dialog in the app (text and BibTeX with copy buttons, Zenodo DOIs, author ORCID),
+  reachable from the header, the footer and the guided tour.
+
 ## [1.0.0] - 2026-12-03
 
 ### Fixed
